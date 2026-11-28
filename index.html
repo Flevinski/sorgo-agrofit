@@ -63,7 +63,8 @@ main{padding:14px max(16px,env(safe-area-inset-left)) calc(28px + env(safe-area-
 .alvo{font-size:14px;margin-top:4px}.alvo i{font-style:italic}
 ul.al{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
 ul.al li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
-ul.al li .row{align-items:flex-start}
+ul.al li .row{align-items:flex-start;gap:8px}ul.al li .row>.dose{flex-shrink:0;max-width:55%}
+ul.pl{list-style:none;margin:6px 0 0;padding:0}ul.pl>li{border-top:1px solid var(--line);padding:2px 0}ul.pl>li>details>summary{color:var(--ink);font-weight:600}.okm{color:var(--leaf);font-size:12px;font-weight:600}
 ul.al li i{font-style:italic}ul.al li em{font-style:normal;color:var(--mute)}
 details summary{cursor:pointer;font-size:14px;color:var(--leaf);margin-top:6px;min-height:28px}
 .empty{padding:28px 6px;color:var(--mute);text-align:center}
@@ -117,11 +118,14 @@ let tab=M[mode].tabs[0][0],sel=null,limit=40,chipAll=false;
 const alvoTxt=a=>`<i>${esc(D.alvos[a][0])}</i>${D.alvos[a][1]?` <em>· ${esc(D.alvos[a][1])}</em>`:''}`;
 const more=t=>t>limit?`<button class="more" id="more">Mostrar mais (${t-limit} restantes)</button>`:'';
 function groupBy(rows,c){const g=new Map();for(const r of rows){if(!g.has(r[c]))g.set(r[c],[]);g.get(r[c]).push(r)}return [...g]}
+const prodList=rs=>{const g=groupBy(rs,2).sort((x,y)=>(!!y[1].some(r=>dz(r[0],r[2]))-!!x[1].some(r=>dz(r[0],r[2])))||cmp(P(x[0])[0],P(y[0])[0]));
+  return `<ul class="pl">${g.map(([p,rr])=>{const x=P(p);const al=[...new Set(rr.map(r=>r[0]))].sort((u,v)=>cmp(D.alvos[u][0],D.alvos[v][0]));const nd=al.filter(a=>dz(a,p)).length;
+    return `<li><details><summary><span class="pn">${esc(x[0])}</span>${nd?' <b class="okm">● dose</b>':''}</summary><div class="meta">${esc(x[1])}${x[2]?' · '+esc(x[2]):''} · ${esc(x[3])}</div><div class="meta">Reg. MAPA ${esc(x[5])} · ${esc(x[4])}</div><ul class="al">${al.map(a=>`<li><div class="row"><span>${alvoTxt(a)}</span>${badge(a,p)}</div>${ddet(a,p)}</li>`).join('')}</ul>${(()=>{const a0=al.find(a=>dz0(a,p));return a0==null?'':srcOf(a0,p,1)})()}</details></li>`}).join('')}</ul>`};
 const V={
   ing(rows){const a=groupBy(rows,1).map(([i,rs])=>[i,new Set(rs.map(r=>r[2])),new Set(rs.map(r=>r[0]))]).sort((x,y)=>y[1].size-x[1].size||cmp(D.ings[x[0]],D.ings[y[0]]));
-    return [a.length,a.slice(0,limit).map(([i,ps,as])=>`<div class="card"><div class="row"><h3>${esc(D.ings[i])}</h3><span class="n">${ps.size}</span></div><div class="meta">${ps.size} produto${ps.size>1?'s':''} · ${as.size} alvo${as.size>1?'s':''}${(()=>{const n=new Set(rows.filter(r=>r[1]===i&&dz(r[0],r[2])).map(r=>r[2])).size;return n?` · <b style="color:var(--leaf)">${n} com dose</b>`:''})()}</div><details><summary>Ver produtos</summary><div class="meta">${[...ps].map(p=>esc(P(p)[0])).sort(cmp).join(' · ')}</div></details></div>`).join('')]},
+    return [a.length,a.slice(0,limit).map(([i,ps,as])=>`<div class="card"><div class="row"><h3>${esc(D.ings[i])}</h3><span class="n">${ps.size}</span></div><div class="meta">${ps.size} produto${ps.size>1?'s':''} · ${as.size} alvo${as.size>1?'s':''}${(()=>{const n=new Set(rows.filter(r=>r[1]===i&&dz(r[0],r[2])).map(r=>r[2])).size;return n?` · <b style="color:var(--leaf)">${n} com dose</b>`:''})()}</div><details><summary>Ver produtos</summary>${prodList(rows.filter(r=>r[1]===i))}</details></div>`).join('')]},
   alvo(rows){const a=groupBy(rows,0).map(([i,rs])=>[i,new Set(rs.map(r=>r[2]))]).sort((x,y)=>y[1].size-x[1].size||cmp(D.alvos[x[0]][0],D.alvos[y[0]][0]));
-    return [a.length,a.slice(0,limit).map(([i,ps])=>`<div class="card"><div class="row"><h3 class="alvo" style="margin:0">${alvoTxt(i)}</h3><span class="n">${ps.size}</span></div><details><summary>${ps.size} produto${ps.size>1?'s':''}</summary><div class="meta">${[...ps].map(p=>esc(P(p)[0])).sort(cmp).join(' · ')}</div></details></div>`).join('')]},
+    return [a.length,a.slice(0,limit).map(([i,ps])=>`<div class="card"><div class="row"><h3 class="alvo" style="margin:0">${alvoTxt(i)}</h3><span class="n">${ps.size}</span></div><details><summary>${ps.size} produto${ps.size>1?'s':''}</summary>${prodList(rows.filter(r=>r[0]===i))}</details></div>`).join('')]},
   prod(rows){const a=groupBy(rows,2).sort((x,y)=>cmp(P(x[0])[0],P(y[0])[0]));
     return [a.length,a.slice(0,limit).map(([p,rs])=>{const x=P(p);const al=rs.map(r=>r[0]).sort((u,v)=>cmp(D.alvos[u][0],D.alvos[v][0]));
       return `<div class="card"><h3>${esc(x[0])}</h3><div class="meta">${esc(D.ings[rs[0][1]])}</div><div class="meta">${esc(x[1])}${x[2]?' · '+esc(x[2]):''} · ${esc(x[3])}</div><div class="meta">Reg. MAPA ${esc(x[5])} · ${esc(x[4])}</div><ul class="al">${al.map(a=>`<li><div class="row"><span>${alvoTxt(a)}</span>${badge(a,p)}</div>${ddet(a,p)}</li>`).join('')}</ul>${(()=>{const a0=al.find(a=>dz0(a,p));return a0==null?'':srcOf(a0,p,1)})()}</div>`}).join('')]},
